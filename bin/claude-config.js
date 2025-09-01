@@ -195,7 +195,7 @@ async function saveClaudeCodeConfig(config) {
 }
 
 // Update Claude Code environment variables
-async function updateClaudeCodeConfig(baseUrl, authToken) {
+async function updateClaudeCodeConfig(baseUrl, authToken, apiKey = null) {
   const claudeSettings = await loadClaudeCodeConfig();
   
   if (!claudeSettings) {
@@ -208,6 +208,11 @@ async function updateClaudeCodeConfig(baseUrl, authToken) {
         DISABLE_TELEMETRY: 1
       }
     };
+    
+    // Add ANTHROPIC_API_KEY if provided
+    if (apiKey) {
+      newSettings.env.ANTHROPIC_API_KEY = apiKey;
+    }
     
     const saved = await saveClaudeCodeConfig(newSettings);
     if (saved) {
@@ -223,6 +228,14 @@ async function updateClaudeCodeConfig(baseUrl, authToken) {
   
   claudeSettings.env.ANTHROPIC_BASE_URL = baseUrl;
   claudeSettings.env.ANTHROPIC_AUTH_TOKEN = authToken;
+  
+  // Add or update ANTHROPIC_API_KEY if provided, remove if not provided
+  if (apiKey) {
+    claudeSettings.env.ANTHROPIC_API_KEY = apiKey;
+  } else {
+    // Remove ANTHROPIC_API_KEY if it exists but is not provided in the new config
+    delete claudeSettings.env.ANTHROPIC_API_KEY;
+  }
   
   // Add privacy/performance settings if not present
   if (!claudeSettings.env.CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC) {
@@ -331,8 +344,9 @@ function clearEnvVar(name) {
 function clearBothEnvVars() {
   const success1 = clearEnvVar('ANTHROPIC_BASE_URL');
   const success2 = clearEnvVar('ANTHROPIC_AUTH_TOKEN');
+  const success3 = clearEnvVar('ANTHROPIC_API_KEY');
   
-  if (success1 && success2) {
+  if (success1 && success2 && success3) {
     console.log(chalk.green('✓ Environment variables cleared from system registry'));
     console.log(chalk.blue('ℹ Configuration will now be read from Claude Code settings.json'));
     
@@ -369,12 +383,25 @@ async function switchConfig(configName, options = {}) {
   }
   
   // Update Claude Code settings.json
-  const success = await updateClaudeCodeConfig(config.ANTHROPIC_BASE_URL, config.ANTHROPIC_AUTH_TOKEN);
+  const apiKey = config.ANTHROPIC_API_KEY || null;
+  const authToken = config.ANTHROPIC_AUTH_TOKEN || apiKey;
+  const success = await updateClaudeCodeConfig(config.ANTHROPIC_BASE_URL, authToken, apiKey);
   
   if (success) {
     console.log(chalk.green('✓ Claude Code settings updated successfully!'));
     console.log(chalk.gray(`BASE_URL: ${config.ANTHROPIC_BASE_URL}`));
-    console.log(chalk.gray(`AUTH_TOKEN: ${config.ANTHROPIC_AUTH_TOKEN.substring(0, 20)}...`));
+    
+    // Display auth token (prefer ANTHROPIC_AUTH_TOKEN, fallback to ANTHROPIC_API_KEY)
+    if (config.ANTHROPIC_AUTH_TOKEN) {
+      console.log(chalk.gray(`AUTH_TOKEN: ${config.ANTHROPIC_AUTH_TOKEN.substring(0, 20)}...`));
+    } else if (config.ANTHROPIC_API_KEY) {
+      console.log(chalk.gray(`AUTH_TOKEN (from API_KEY): ${config.ANTHROPIC_API_KEY.substring(0, 20)}...`));
+    }
+    
+    // Display API key if it exists and is different from auth token
+    if (apiKey && config.ANTHROPIC_AUTH_TOKEN) {
+      console.log(chalk.gray(`API_KEY: ${apiKey.substring(0, 20)}...`));
+    }
     console.log(chalk.blue('ℹ Configuration applied to Claude Code settings.json'));
     
     if (options.clearEnv) {
@@ -395,6 +422,11 @@ async function showCurrent() {
     console.log(chalk.white('ANTHROPIC_AUTH_TOKEN:'), chalk.green(
       claudeSettings.env.ANTHROPIC_AUTH_TOKEN ? 
       claudeSettings.env.ANTHROPIC_AUTH_TOKEN.substring(0, 20) + '...' : 
+      'Not set'
+    ));
+    console.log(chalk.white('ANTHROPIC_API_KEY:'), chalk.green(
+      claudeSettings.env.ANTHROPIC_API_KEY ? 
+      claudeSettings.env.ANTHROPIC_API_KEY.substring(0, 20) + '...' : 
       'Not set'
     ));
     

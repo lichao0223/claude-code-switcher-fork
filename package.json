@@ -22,7 +22,7 @@
     "connectivity",
     "api"
   ],
-  "author": "INK-Q",
+  "author": "lichao0223",
   "license": "MIT",
   "dependencies": {
     "inquirer": "^8.2.6",
@@ -36,11 +36,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/INK-Q/claude-code-switcher.git"
+    "url": "https://github.com/lichao0223/claude-code-switcher-fork.git"
   },
-  "homepage": "https://github.com/INK-Q/claude-code-switcher#readme",
+  "homepage": "https://github.com/lichao0223/claude-code-switcher-fork#readme",
   "bugs": {
-    "url": "https://github.com/INK-Q/claude-code-switcher/issues"
+    "url": "https://github.com/lichao0223/claude-code-switcher-fork/issues"
   },
   "preferGlobal": true
 }
